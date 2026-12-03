@@ -84,7 +84,7 @@ def test_signatures_verify_and_every_change_breaks_them():
 def test_only_low_s_signatures_are_accepted_so_a_signature_cannot_be_turned_into_another():
     d, h = 12345, crypto.sha256(b"m")
     sig = crypto.sign(d, h)
-    r, s = int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big")
+    s = int.from_bytes(sig[32:], "big")
     assert s <= N // 2
     flipped = sig[:32] + (N - s).to_bytes(32, "big")                 # mathematically valid too
     assert crypto.verify(crypto.public_key(d), h, flipped, low_s=False)

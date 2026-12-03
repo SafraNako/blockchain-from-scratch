@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from . import crypto
-from .encoding import DecodeError, Reader, varbytes, varint
+from .encoding import Reader, varbytes, varint
 
 COIN = 100_000_000                       # the smallest unit is 1/100,000,000 of a coin
 MAX_MONEY = 21_000_000 * COIN            # no amount, and no sum of amounts, may exceed this: it also keeps every sum within 64 bits
@@ -174,5 +174,3 @@ def check_transaction(tx: Transaction) -> Optional[str]:
             return "a signature or key of the wrong size"
     return None
 
-
-__all__ = ["COIN", "MAX_MONEY", "OutPoint", "TxIn", "TxOut", "Transaction", "check_transaction", "DecodeError"]
