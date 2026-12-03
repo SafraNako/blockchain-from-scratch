@@ -5,12 +5,16 @@ import pytest
 from kendi_blockchain import crypto
 from kendi_blockchain.crypto import GX, GY, N, P
 
+import os
+
 try:                                               # an independent implementation (OpenSSL) to check ours against
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec, utils
     from cryptography.exceptions import InvalidSignature
     HAVE_CRYPTOGRAPHY = True
 except ImportError:                                # pragma: no cover
+    if os.environ.get("BC_REQUIRE_ORACLE") == "1":     # in CI a missing oracle is a failure, not a silent skip
+        raise
     HAVE_CRYPTOGRAPHY = False
 
 oracle = pytest.mark.skipif(not HAVE_CRYPTOGRAPHY, reason="needs the 'cryptography' package")

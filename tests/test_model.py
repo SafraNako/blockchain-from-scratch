@@ -137,6 +137,7 @@ def test_the_chain_agrees_with_the_naive_model_through_random_forks_and_reorgs(s
         assert chain.tip.hash == ref.tip(), "step %d: the chain follows another branch than the model" % step
         assert chain.utxo_commitment() == commitment(ref.utxo(ref.tip())), "step %d: the coins differ" % step
         assert chain.height == ref.blocks[ref.tip()][2]
+        assert chain.total_supply() == sum(PARAMS.subsidy(h) for h in range(1, chain.height + 1))        # fees only move coins; nothing is created but rewards
     assert (reorgs, deepest) >= RUNS[seed] or (reorgs >= RUNS[seed][0] and deepest >= RUNS[seed][1])      # it really did reorganise, and as deep as planned
 
 

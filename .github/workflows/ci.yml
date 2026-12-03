@@ -1,0 +1,42 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    # Pure Python and no root: it runs everywhere.  Ubuntu 24.04 is what it was written on, "ubuntu-latest" is the newest Ubuntu (it has no
+    # Python 3.9 for setup-python), and macOS is the other platform people use.
+    runs-on: ${{ matrix.os }}
+    name: test (${{ matrix.os }}, python ${{ matrix.python-version }})
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, python-version: "3.9" }
+          - { os: ubuntu-24.04, python-version: "3.12" }
+          - { os: ubuntu-24.04, python-version: "3.13" }
+          - { os: ubuntu-latest, python-version: "3.13" }
+          - { os: macos-latest, python-version: "3.13" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pytest, pyflakes and cryptography (OpenSSL, the independent ECDSA that ours is checked against)
+        run: python -m pip install pytest pyflakes cryptography
+      - name: Lint (pyflakes)
+        run: python -m pyflakes src tests benchmarks examples
+      - name: Run the tests (a missing OpenSSL oracle is a failure and not a skip)
+        env:
+          BC_REQUIRE_ORACLE: "1"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m pytest -v -p no:cacheprovider
+      - name: The attack example and the benchmark (smoke runs)
+        run: |
+          python examples/double_spend.py
+          python benchmarks/bench.py

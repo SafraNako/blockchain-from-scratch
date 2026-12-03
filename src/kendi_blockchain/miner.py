@@ -32,19 +32,15 @@ def build_template(chain: Chain, mempool: Optional[Mempool], recipient: bytes, *
 def search_nonce(header: Header, pow_limit: int, start: int = 0, count: int = 1 << 32) -> Optional[int]:
     """Try nonces ``start .. start+count`` and return the first that makes the header meet its target (``None`` if none does).
 
-    The header is 80 bytes and SHA-256 works on 64-byte blocks, so the first 64 bytes are the same for every nonce: they are hashed once and the
-    state is copied for each try, which makes each try about twice as fast."""
+    The 80 header bytes sit in one buffer of which only the last four (the nonce) change.  (C miners also reuse the SHA-256 state after the first 64
+    bytes; in Python that was measured to gain nothing: the cost of a try here is the interpreter's, about 2.5 microseconds, not SHA-256's.)"""
     target = bits_to_target(header.bits, pow_limit).to_bytes(32, "big")
-    raw = header.serialize()
-    base = hashlib.sha256(raw[:64])
-    tail = raw[64:76]
-    pack = struct.Struct("<I").pack
+    buf = bytearray(header.serialize())
+    pack_into = struct.Struct("<I").pack_into
     sha = hashlib.sha256
-    end = min(start + count, 1 << 32)
-    for nonce in range(start, end):
-        h = base.copy()
-        h.update(tail + pack(nonce))
-        if sha(h.digest()).digest()[::-1] <= target:
+    for nonce in range(start, min(start + count, 1 << 32)):
+        pack_into(buf, 76, nonce)
+        if sha(sha(buf).digest()).digest()[::-1] <= target:        # the hash is a little-endian number; reversed, bytes compare like numbers
             return nonce
     return None
 

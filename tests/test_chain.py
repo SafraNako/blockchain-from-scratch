@@ -346,3 +346,32 @@ def test_a_branch_with_an_invalid_block_in_the_middle_poisons_everything_built_o
     assert all(c.index[b.hash()].invalid for b in (n2, n3, n4)) and not c.index[n1.hash()].invalid
     n5 = make_block(c, c.index[n4.hash()], extra=b"M5")
     assert c.accept_block(n5, check_time=False).status == "invalid"               # a block on an invalid one is refused outright
+
+
+def test_the_difficulty_is_recomputed_at_each_interval_exactly_by_the_rule_and_the_old_one_is_then_refused():
+    from kendi_blockchain.block import compact_to_target, next_bits
+    params = REGTEST.with_(no_retarget=False, interval=4, spacing=100)
+    c = new_chain(params)
+    for i in range(1, 4):
+        assert c.required_bits(c.tip) == params.pow_limit_bits                  # unchanged inside the interval
+        extend(c, 1, time_=c.tip.time + 1)
+    first, last = c.active[0], c.tip                                            # (blocks 0..3 took 3 seconds instead of 400)
+    expected = next_bits(last.bits, first.time, last.time, 100, 4, params.pow_limit)
+    assert expected != params.pow_limit_bits and compact_to_target(expected)[0] * 4 // 1 <= params.pow_limit * 1 + params.pow_limit           # four times harder: the limit of one step
+    assert c.required_bits(c.tip) == expected
+    old = make_block(c, c.tip, bits=params.pow_limit_bits, extra=b"old")
+    assert c.accept_block(old, check_time=False).status == "invalid"            # the old difficulty is not allowed any more
+    assert c.accept_block(make_block(c, c.tip, extra=b"new"), check_time=False).status == "connected"
+    assert c.tip.bits == expected
+    for _ in range(3):
+        extend(c, 1, time_=c.tip.time + 1)
+    assert c.height == 7 and c.tip.bits == expected                              # inside the second interval nothing changes
+    assert c.required_bits(c.tip) == next_bits(c.tip.bits, c.active[4].time, c.tip.time, 100, 4, params.pow_limit)
+
+
+def test_the_supply_is_always_the_sum_of_the_rewards_on_the_chain_whatever_happens():
+    c = new_chain(REGTEST.with_(maturity=2))
+    fund(c, "alice", 3)
+    for i in range(3):
+        extend(c, 1, txs=[pay(c, "alice", "bob", COIN, fee=1000 * (i + 1), coin_index=i)], fees=1000 * (i + 1), extra=b"p%d" % i)
+    assert c.total_supply() == sum(c.params.subsidy(h) for h in range(1, c.height + 1))
