@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blockchain-from-scratch"
+version = "0.1.0"
+description = "An educational blockchain written from scratch in pure Python: proof of work, UTXOs, ECDSA, difficulty retargeting, reorgs and a peer-to-peer network; its block format is Bitcoin's and is checked against real Bitcoin blocks. A toy: no real money, wallets or exchanges"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "SafraNako" }]
+keywords = ["blockchain", "proof-of-work", "utxo", "ecdsa", "secp256k1", "education"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SafraNako/blockchain-from-scratch"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "cryptography>=41"]
+
+[project.scripts]
+chain = "kendi_blockchain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+markers = [
+    "oracle: needs the 'cryptography' package (OpenSSL) as an independent implementation",
+]
