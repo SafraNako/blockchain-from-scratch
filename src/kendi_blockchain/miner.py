@@ -11,7 +11,7 @@ from typing import Callable, Optional, Tuple
 
 from .block import Block, Header, bits_to_target, merkle_root
 from .chain import AcceptResult, Chain
-from .mempool import Mempool
+from .mempool import Mempool, apply_to_mempool
 from .transaction import Transaction
 
 
@@ -71,8 +71,5 @@ def mine_and_accept(chain: Chain, mempool: Optional[Mempool], recipient: bytes, 
     block = mine(chain, mempool, recipient, **kw)
     assert block is not None
     result = chain.accept_block(block)
-    if result.status == "connected" and mempool is not None:
-        for h in result.disconnected:
-            mempool.block_disconnected(chain.index[h].block)
-        mempool.block_connected(block)
+    apply_to_mempool(chain, mempool, result)
     return block, result

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from .block import Block
-from .chain import Chain
+from .chain import AcceptResult, Chain
 from .transaction import MAX_MONEY, OutPoint, Transaction, TxOut, check_transaction
 
 DUST = 546                                   # an output worth less than this costs more to spend than it is worth
@@ -171,3 +171,13 @@ class Mempool:
 
     def fees_of(self, txs: Iterable[Transaction]) -> int:
         return sum(self.entries[t.txid()].fee for t in txs)
+
+
+def apply_to_mempool(chain: Chain, mempool: Optional[Mempool], result: AcceptResult) -> None:
+    """After a block was accepted, tell the mempool: what a reorganisation undid is waiting again, what the new chain confirmed is not."""
+    if mempool is None or result.status != "connected":
+        return
+    for h in reversed(result.disconnected):                      # oldest first, so a transaction comes back after the ones it spends from
+        mempool.block_disconnected(chain.index[h].block)
+    for h in result.connected:
+        mempool.block_connected(chain.index[h].block)
