@@ -1,7 +1,7 @@
 """Helpers for building chains in tests: blocks on any parent, signed payments, a fake clock."""
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence
+from typing import Optional, Sequence
 
 from kendi_blockchain import crypto
 from kendi_blockchain.block import Block, Header, merkle_root
